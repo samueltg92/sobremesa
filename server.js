@@ -30,7 +30,7 @@ const rooms = new Map();
 const app = express();
 app.set('trust proxy', true);
 app.disable('x-powered-by');
-app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: '1h' }));
+app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: 0 }));
 const indexFile = path.join(__dirname, 'public', 'index.html');
 app.get(['/', '/s/:code'], (req, res) => res.sendFile(indexFile));
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));

@@ -13,6 +13,15 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div id="splash" class="splash" aria-hidden="true">
+  <div class="sp-cards">
+    <i style="--c:#e08a5e;--r:-16deg;--x:-52px;--d:0s"></i>
+    <i style="--c:#8cc0e6;--r:14deg;--x:52px;--d:.12s"></i>
+    <i style="--c:#f2b134;--r:-1deg;--x:0px;--d:.24s"></i>
+  </div>
+  <p class="sp-title">Sobremesa</p>
+  <p class="sp-sub">Preguntas para conversar sin apuro</p>
+</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <section id="v-home" class="view">
@@ -20,18 +29,32 @@
     <div class="side">
       <h1>Sobremesa</h1>
       <p class="lead">Un mazo de 120 preguntas en 6 categorías, para conversar sin apuro. Crea una sala, que los demás escaneen el QR con su celular y saquen cartas por turnos.</p>
-      <div class="panel">
+      <div class="panel" id="hchoose">
+        <p class="ask">¿Qué quieres hacer?</p>
+        <button class="choice" id="cnew"><b>Crear una sala</b><span>Serás el anfitrión: compartes el QR y empiezas la partida.</span></button>
+        <button class="choice" id="cjoin"><b>Unirme a una sala</b><span>Escanea el QR del anfitrión o escribe su código de 4 letras.</span></button>
+        <button class="b" id="bback" hidden></button>
+        <button class="b ghost" data-onb>¿Cómo se juega?</button>
+      </div>
+      <div class="panel" id="hcreate" hidden>
+        <button class="link" data-home>Volver</button>
+        <h2>Crear una sala</h2>
         <label for="hname">Tu nombre</label>
         <input id="hname" maxlength="24" autocomplete="nickname" placeholder="Cómo te llaman">
         <button class="b main" id="bcreate">Crear sala</button>
-        <p class="or">o entra a una sala con su código</p>
-        <form id="fjoin" class="inline">
-          <input id="hcode" maxlength="4" placeholder="Código" autocapitalize="characters" autocomplete="off" aria-label="Código de sala">
-          <button class="b" type="submit">Unirme</button>
+        <button class="link" id="bmesa">O usa esta pantalla como mesa: una TV o compu que muestra las cartas en grande y no juega.</button>
+      </div>
+      <div class="panel" id="hjoin" hidden>
+        <button class="link" data-home>Volver</button>
+        <h2>Unirme a una sala</h2>
+        <p class="muted">Lo más fácil es escanear con la cámara del celular el QR que muestra el anfitrión. Si no puedes, escribe el código.</p>
+        <form id="fjoin" class="stack">
+          <label for="hcode">Código de la sala</label>
+          <input id="hcode" maxlength="4" placeholder="Ej. KQ7M" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <label for="jname">Tu nombre</label>
+          <input id="jname" maxlength="24" autocomplete="nickname" placeholder="Cómo te llaman">
+          <button class="b main" type="submit">Entrar a la sala</button>
         </form>
-        <button class="b" id="bback" hidden></button>
-        <button class="link" id="bmesa">Usar esta pantalla como mesa (TV o compu que muestra las cartas y no juega)</button>
-        <button class="link" data-onb>¿Cómo se juega? Ver la guía</button>
       </div>
     </div>
     <div class="stage" aria-hidden="true">
@@ -69,12 +92,14 @@
   <div class="band"><div class="wrap two">
     <div class="qrbox">
       <img id="qr" alt="Código QR para unirse a la sala" width="280" height="280">
-      <p class="code">Sala <b id="lcode"></b></p>
-      <p class="muted">Escaneen el QR con la cámara del celular o entren a <span id="llink"></span></p>
-      <button class="b small" id="bcopy">Copiar enlace</button>
+      <div class="qrinfo">
+        <p class="code">Sala <b id="lcode"></b></p>
+        <p class="muted">Escaneen el QR con la cámara del celular o entren a <span id="llink"></span></p>
+        <button class="b small" id="bcopy">Copiar enlace</button>
+      </div>
     </div>
     <div class="side">
-      <h2>Quiénes están</h2>
+      <h2 id="lh2">Quiénes están</h2>
       <ul class="people" id="lplayers"></ul>
       <div>
         <p class="label">Categorías en juego</p>
@@ -89,7 +114,11 @@
 
 <section id="v-game" class="view" hidden>
   <div class="band"><div class="wrap two">
-    <div class="stage"><div class="deck"><article class="card" id="card" aria-live="polite"></article></div></div>
+    <div class="stage">
+      <p class="turnbar" id="gbar" aria-live="polite"></p>
+      <div class="deck"><article class="card" id="card" aria-live="polite"></article></div>
+      <p class="hint" id="ghint" hidden>Léela en voz alta y responde con calma. Cuando termines, desliza la carta hacia la izquierda o toca «Listo, siguiente». <button class="link" id="bhint">Entendido</button></p>
+    </div>
     <div class="side">
       <p class="turn" id="gturn"></p>
       <div class="row">
@@ -101,13 +130,13 @@
         <div class="bar"><i id="gfill"></i></div>
         <div class="meta"><span id="gcount"></span><span>Sala <b id="gcode"></b></span></div>
       </div>
-      <div><p class="label">En la mesa</p><div class="chips" id="gplayers"></div></div>
-      <div class="row">
-        <button class="b small" id="binvite">Invitar con QR</button>
-        <button class="b small" id="blobby">Volver a la sala</button>
-        <button class="link" data-onb>¿Cómo se juega?</button>
+      <div class="gpl"><p class="label">En la mesa</p><div class="chips" id="gplayers"></div></div>
+      <div class="tools">
+        <button class="b small" id="binvite">Invitar</button>
+        <button class="b small" id="bfavs">Favoritas</button>
+        <button class="b small" data-onb>Guía</button>
+        <button class="b small" id="blobby" aria-label="Volver a la sala">Sala</button>
       </div>
-      <details id="favbox"><summary>Tus favoritas</summary><ul id="favs" class="favs"></ul></details>
     </div>
   </div></div>
 </section>
@@ -174,7 +203,7 @@
         <h2>Cuando es tu turno</h2>
         <ol class="steps">
           <li><b>Lee la carta en voz alta</b> y responde con calma. No hay respuestas correctas.</li>
-          <li><b>Toca "Listo, siguiente"</b> y la próxima carta le llega a la siguiente persona.</li>
+          <li><b>Desliza la carta hacia la izquierda</b> o toca "Listo, siguiente": la próxima carta le llega a la siguiente persona.</li>
           <li><b>¿Esa pregunta no te sale hoy?</b> Toca "Paso, otra carta" y saca otra.</li>
         </ol>
         <p class="note">Todos ven la misma carta en su celular. Con la estrella guardas las preguntas que te gustaron.</p>
@@ -210,6 +239,12 @@
   <img id="dqrimg" alt="Código QR para unirse a la sala" width="260" height="260">
   <p class="code">Sala <b id="dcode"></b></p>
   <button class="b" id="bclose">Cerrar</button>
+</dialog>
+
+<dialog id="dfavs" class="favdlg" aria-labelledby="dfavs-t">
+  <h2 id="dfavs-t">Tus favoritas</h2>
+  <ul id="favs" class="favs"></ul>
+  <button class="b" id="bfclose">Cerrar</button>
 </dialog>
 
 <script src="/socket.io/socket.io.js"></script>

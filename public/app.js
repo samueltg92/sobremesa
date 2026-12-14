@@ -15,7 +15,7 @@
   let favs = store.get('sm.favs', []);
   if (!Array.isArray(favs)) favs = [];
 
-  let S = null, myPid = null, code = null, lastCard = null;
+  let S = null, myPid = null, code = null, lastCard = null, prevPids = null, wasMine = false, firstState = false;
   const socket = io();
   const views = ['home', 'invite', 'lobby', 'game'];
   const show = v => views.forEach(x => { $('v-' + x).hidden = x !== v; });
@@ -33,9 +33,12 @@
   const meP = () => S.players.find(p => p.pid === myPid);
   const canHost = () => { const me = meP(); return !!me && (me.host || (S.hostAway && !me.mesa)); };
 
+  function showPanel(id) { ['hchoose', 'hcreate', 'hjoin'].forEach(x => { $(x).hidden = x !== id; }); }
   function initHome() {
     show('home');
+    showPanel('hchoose');
     $('hname').value = store.get('sm.name', '');
+    $('jname').value = store.get('sm.name', '');
     const last = store.get('sm.room', '');
     $('bback').hidden = !last;
     if (last) $('bback').textContent = 'Volver a la sala ' + last;
@@ -46,7 +49,7 @@
     $('iname').value = store.get('sm.name', '');
   }
   function enter(r) {
-    code = r.code; myPid = r.pid;
+    code = r.code; myPid = r.pid; prevPids = null; firstState = true;
     store.set('sm.room', code);
     if (location.pathname !== '/s/' + code) history.replaceState(null, '', '/s/' + code);
     if (S && S.code === code) render();
@@ -90,6 +93,7 @@
     show('lobby');
     const host = canHost();
     $('lcode').textContent = S.code;
+    $('lh2').textContent = `Quiénes están (${S.players.filter(p => !p.mesa && p.connected).length})`;
     if ($('qr').dataset.code !== S.code) { $('qr').src = qrSrc(); $('qr').dataset.code = S.code; }
     $('llink').textContent = joinUrl().replace(/^https?:\/\//, '');
     $('lplayers').innerHTML = S.players.map(p => {
@@ -129,19 +133,36 @@
         <div class="body"><p class="q">${esc(c.q)}</p></div>
         <div class="foot"><span>${who}</span><button class="star" id="star" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${fav ? '★' : '☆'}</button></div>`;
     }
-    if (key !== lastCard) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); lastCard = key; }
+    if (key !== lastCard) { resetCard(); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); lastCard = key; }
 
+    const bar = $('gbar');
+    bar.className = 'turnbar' + (mine ? ' mine' : turn && !turn.connected ? ' away' : '');
+    bar.textContent = end ? 'Ronda terminada' : !turn ? 'Esperando jugadores…'
+      : mine ? '¡Te toca!' : `Le toca a ${turn.name}${turn.connected ? '' : ' (se desconectó)'}`;
     $('gturn').innerHTML = end ? 'Ronda terminada'
       : !turn ? 'Esperando jugadores…'
       : mine ? '<b>¡Es tu turno!</b> Lee la pregunta en voz alta y responde.'
-      : `Turno de <b>${esc(turn.name)}</b>${turn.connected ? '' : ' (se desconectó)'}`;
+      : turn.connected ? `Escucha a <b>${esc(turn.name)}</b>. Cuando termine, la siguiente carta aparece sola.`
+      : `<b>${esc(turn.name)}</b> se desconectó. Pueden saltar su turno.`;
 
+    const nx = nextName();
     $('bnext').hidden = end || !(mine || host);
-    $('bnext').textContent = mine ? 'Listo, siguiente' : 'Siguiente carta';
+    $('bnext').innerHTML = mine
+      ? `Listo, siguiente<small>${nx === null ? 'Sigues tú' : 'Pasa el turno a ' + esc(nx)}</small>`
+      : `Siguiente carta<small>Termina el turno de ${esc(turn ? turn.name : '')}</small>`;
     $('bpass').hidden = end || !mine;
+    $('bpass').innerHTML = 'Paso, otra carta<small>La sigues tú</small>';
+    $('ghint').hidden = !(mine && !end && !store.get('sm.hint', 0));
+    card.classList.toggle('swipe', mine && !end);
+    if (mine && !wasMine && !end) {
+      try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) { /* sin vibración */ }
+    }
+    wasMine = mine && !end;
+    document.title = wasMine ? '¡Te toca! · Sobremesa' : 'Sobremesa';
     $('bskip').hidden = end || !turn || mine || turn.connected;
     $('blobby').hidden = !host;
-    $('blobby').textContent = end ? 'Otra ronda' : 'Volver a la sala';
+    $('blobby').textContent = end ? 'Otra ronda' : 'Sala';
+    $('blobby').setAttribute('aria-label', end ? 'Empezar otra ronda' : 'Volver a la sala');
 
     const done = end ? S.total : S.pos + 1;
     $('gfill').style.width = (S.total ? done / S.total * 100 : 0) + '%';
@@ -154,7 +175,7 @@
   }
 
   function renderFavs() {
-    $('favbox').querySelector('summary').textContent = `Tus favoritas (${favs.length})`;
+    $('bfavs').textContent = `Favoritas (${favs.length})`;
     $('favs').innerHTML = favs.length
       ? favs.map(f => `<li style="--c:${esc(f.color)}">${esc(f.q)}</li>`).join('')
       : '<li class="empty">Toca la estrella de una carta para guardarla aquí. Se guardan solo en este dispositivo.</li>';
@@ -169,14 +190,17 @@
   }
 
   // ---------- Eventos ----------
+  $('cnew').onclick = () => { showPanel('hcreate'); $('hname').focus(); };
+  $('cjoin').onclick = () => { showPanel('hjoin'); $('hcode').focus(); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-home]')) showPanel('hchoose'); });
   $('bcreate').onclick = () => create(false);
   $('bmesa').onclick = () => create(true);
   $('hname').onkeydown = e => { if (e.key === 'Enter') create(false); };
   $('fjoin').onsubmit = e => {
     e.preventDefault();
-    const c = $('hcode').value.trim().toUpperCase(), n = $('hname').value.trim();
-    if (c.length !== 4) return toast('El código tiene 4 caracteres.');
-    if (!n) { toast('Escribe tu nombre.'); return $('hname').focus(); }
+    const c = $('hcode').value.trim().toUpperCase(), n = $('jname').value.trim();
+    if (c.length !== 4) { toast('El código tiene 4 caracteres.'); return $('hcode').focus(); }
+    if (!n) { toast('Escribe tu nombre.'); return $('jname').focus(); }
     join(c, n);
   };
   $('bback').onclick = () => { const c = store.get('sm.room', ''); if (c) join(c, store.get('sm.name', '')); };
@@ -187,7 +211,7 @@
   };
   $('iname').onkeydown = e => { if (e.key === 'Enter') $('bjoin').click(); };
   $('bstart').onclick = () => socket.emit('start');
-  $('bnext').onclick = () => socket.emit('next', {});
+  $('bnext').onclick = sendNext;
   $('bpass').onclick = () => socket.emit('next', { pass: true });
   $('bskip').onclick = () => socket.emit('skipTurn');
   $('blobby').onclick = () => socket.emit('lobby');
@@ -201,6 +225,8 @@
     if ($('dqr').showModal) $('dqr').showModal(); else $('dqr').setAttribute('open', '');
   };
   $('bclose').onclick = () => $('dqr').close();
+  $('bfavs').onclick = () => { renderFavs(); if ($('dfavs').showModal) $('dfavs').showModal(); else $('dfavs').setAttribute('open', ''); };
+  $('bfclose').onclick = () => $('dfavs').close();
   $('lcats').onclick = e => {
     const b = e.target.closest('button[data-k]');
     if (!b || b.disabled) return;
@@ -254,7 +280,67 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-onb]')) openOnb(); });
   window.addEventListener('resize', () => { if (!onb.hidden) track.scrollLeft = onbIdx * track.clientWidth; });
 
-  socket.on('state', st => { S = st; render(); });
+  function nextName() {
+    const seats = S.players.filter(p => !p.mesa);
+    const i = seats.findIndex(p => p.pid === S.turnPid);
+    for (let k = 1; k <= seats.length; k++) {
+      const p = seats[(i + k) % seats.length];
+      if (p.connected) return p.pid === myPid ? null : p.name;
+    }
+    return null;
+  }
+
+  // Deslizar la carta hacia la izquierda = "Listo, siguiente" (solo quien tiene el turno).
+  const cardEl = $('card');
+  let drag = null;
+  function resetCard() { cardEl.classList.remove('fly', 'back'); cardEl.style.transform = ''; cardEl.style.opacity = ''; }
+  function sendNext() { store.set('sm.hint', 1); socket.emit('next', {}); }
+  cardEl.addEventListener('pointerdown', e => {
+    if (!cardEl.classList.contains('swipe') || e.target.closest('#star') || e.button > 0) return;
+    drag = { x: e.clientX, y: e.clientY, dx: 0, id: e.pointerId, live: false };
+  });
+  cardEl.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.live) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.live = true; cardEl.setPointerCapture(e.pointerId); cardEl.classList.remove('back');
+    }
+    drag.dx = Math.min(dx, 30);
+    cardEl.style.transform = `translateX(${drag.dx}px) rotate(${drag.dx / 18}deg)`;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.live) return;
+    if (d.dx < -90) {
+      const k = lastCard;
+      cardEl.classList.add('fly');
+      cardEl.style.transform = 'translateX(-130%) rotate(-14deg)';
+      cardEl.style.opacity = '0';
+      sendNext();
+      setTimeout(() => { if (lastCard === k) resetCard(); }, 1500);
+    } else {
+      cardEl.classList.add('back');
+      cardEl.style.transform = '';
+    }
+  };
+  cardEl.addEventListener('pointerup', endDrag);
+  cardEl.addEventListener('pointercancel', endDrag);
+  $('bhint').onclick = () => { store.set('sm.hint', 1); $('ghint').hidden = true; };
+
+  function announce() {
+    const ids = new Set(S.players.map(p => p.pid));
+    if (prevPids) S.players.forEach(p => { if (!prevPids.has(p.pid) && p.pid !== myPid) toast(`${p.name} entró a la sala`); });
+    prevPids = ids;
+    if (firstState) {
+      firstState = false;
+      if (S.phase === 'playing' && S.pos > 0 && S.turnPid !== myPid) toast('Entraste a una partida en curso. Te tocará en esta vuelta.');
+    }
+  }
+
+  socket.on('state', st => { S = st; if (code && st.code === code) announce(); render(); });
   socket.on('kicked', () => exitRoom('El anfitrión te sacó de la sala.'));
   socket.on('connect', () => {
     if (code) socket.emit('join', { code, token, name: store.get('sm.name', '') }, r => (r.ok ? enter(r) : failed(r.error)));
@@ -269,5 +355,16 @@
   } else {
     initHome();
   }
-  if (!store.get('sm.onb', 0)) openOnb();
+  // Bienvenida animada, luego la guía la primera vez.
+  const splash = $('splash');
+  let splashDone = false;
+  function hideSplash() {
+    if (splashDone) return;
+    splashDone = true;
+    splash.classList.add('out');
+    setTimeout(() => { splash.hidden = true; }, reduce() ? 0 : 420);
+    if (!store.get('sm.onb', 0)) openOnb();
+  }
+  splash.addEventListener('click', hideSplash);
+  setTimeout(hideSplash, reduce() ? 500 : 2100);
 })();

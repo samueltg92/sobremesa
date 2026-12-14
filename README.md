@@ -8,6 +8,9 @@ Juego de cartas de conversación multijugador. Una persona crea una sala, las de
 - Modo "pantalla de mesa" para una TV o computadora que muestra las cartas en grande y no juega.
 - Favoritas guardadas en cada dispositivo.
 - Guía de inicio de 5 pantallas: aparece sola la primera vez y se puede volver a abrir con "¿Cómo se juega?".
+- Animación de bienvenida al abrir, y portada que pregunta "¿Crear una sala o unirme a una?".
+- Turno siempre visible ("¡Te toca!" / "Le toca a Ana"), botones que dicen su efecto y deslizar la carta a la izquierda para pasar.
+- En el celular cada pantalla cabe completa, sin scroll.
 
 ## Correr localmente
 
