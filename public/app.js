@@ -1,0 +1,234 @@
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+  };
+
+  let token = store.get('sm.token', '');
+  if (!/^[a-f0-9]{32}$/.test(token)) {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    store.set('sm.token', token);
+  }
+  let favs = store.get('sm.favs', []);
+  if (!Array.isArray(favs)) favs = [];
+
+  let S = null, myPid = null, code = null, lastCard = null;
+  const socket = io();
+  const views = ['home', 'invite', 'lobby', 'game'];
+  const show = v => views.forEach(x => { $('v-' + x).hidden = x !== v; });
+
+  let tt;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 3500);
+  }
+
+  const pathCode = () => { const m = location.pathname.match(/^\/s\/([A-Za-z0-9]{4})\/?$/); return m ? m[1].toUpperCase() : null; };
+  const joinUrl = () => location.origin + '/s/' + S.code;
+  const qrSrc = () => '/qr/' + S.code + '.svg';
+  const meP = () => S.players.find(p => p.pid === myPid);
+  const canHost = () => { const me = meP(); return !!me && (me.host || (S.hostAway && !me.mesa)); };
+
+  function initHome() {
+    show('home');
+    $('hname').value = store.get('sm.name', '');
+    const last = store.get('sm.room', '');
+    $('bback').hidden = !last;
+    if (last) $('bback').textContent = 'Volver a la sala ' + last;
+  }
+  function initInvite(c) {
+    show('invite');
+    $('icode').textContent = c;
+    $('iname').value = store.get('sm.name', '');
+  }
+  function enter(r) {
+    code = r.code; myPid = r.pid;
+    store.set('sm.room', code);
+    if (location.pathname !== '/s/' + code) history.replaceState(null, '', '/s/' + code);
+    if (S && S.code === code) render();
+  }
+  function failed(msg) {
+    code = null; S = null; myPid = null;
+    store.set('sm.room', '');
+    toast(msg);
+    const pc = pathCode();
+    if (pc) initInvite(pc); else initHome();
+  }
+  function exitRoom(msg) {
+    code = null; S = null; myPid = null;
+    store.set('sm.room', '');
+    history.replaceState(null, '', '/');
+    if (msg) toast(msg);
+    initHome();
+  }
+
+  function create(mesa) {
+    const name = $('hname').value.trim();
+    if (!mesa && !name) { toast('Escribe tu nombre para crear la sala.'); $('hname').focus(); return; }
+    if (name) store.set('sm.name', name);
+    socket.emit('create', { name, token, mesa }, r => (r.ok ? enter(r) : toast(r.error)));
+  }
+  function join(c, name) {
+    if (name) store.set('sm.name', name);
+    socket.emit('join', { code: c, name, token }, r => (r.ok ? enter(r) : failed(r.error)));
+  }
+
+  // ---------- Render ----------
+  function render() {
+    if (!S || !code || S.code !== code) return;
+    const me = meP();
+    if (!me) return;
+    document.body.classList.toggle('mesa', !!me.mesa);
+    if (S.phase === 'lobby') renderLobby(); else renderGame();
+  }
+
+  function renderLobby() {
+    show('lobby');
+    const host = canHost();
+    $('lcode').textContent = S.code;
+    if ($('qr').dataset.code !== S.code) { $('qr').src = qrSrc(); $('qr').dataset.code = S.code; }
+    $('llink').textContent = joinUrl().replace(/^https?:\/\//, '');
+    $('lplayers').innerHTML = S.players.map(p => {
+      const tags = [p.host ? 'anfitrión' : '', p.mesa ? 'pantalla de mesa' : '', p.connected ? '' : 'desconectado'].filter(Boolean).join(' · ');
+      const kick = host && p.pid !== myPid ? `<button data-pid="${esc(p.pid)}" aria-label="Sacar a ${esc(p.name)} de la sala">×</button>` : '';
+      return `<li class="${p.connected ? '' : 'off'}"><span>${esc(p.name)}${p.pid === myPid ? ' (tú)' : ''}</span><small>${tags}</small>${kick}</li>`;
+    }).join('');
+    $('lcats').innerHTML = S.catInfo.map(c =>
+      `<button class="chip" style="--c:${esc(c.c)}" data-k="${esc(c.k)}" aria-pressed="${S.cats.includes(c.k)}" ${host ? '' : 'disabled'}>${esc(c.n)} <small>${c.count}</small></button>`
+    ).join('');
+    const n = S.players.filter(p => !p.mesa && p.connected).length;
+    $('bstart').hidden = !host;
+    $('bstart').disabled = n < 1;
+    $('bstart').textContent = n < 2 ? 'Empezar' : `Empezar con ${n} personas`;
+    $('lwait').textContent = host
+      ? (n < 1 ? 'Esperando que entre alguien a jugar…' : n < 2 ? 'Se puede jugar desde una persona, pero es mejor de a dos o más.' : '')
+      : 'Esperando que el anfitrión empiece…';
+    lastCard = null;
+  }
+
+  function renderGame() {
+    show('game');
+    const host = canHost(), end = S.phase === 'end';
+    const turn = S.players.find(p => p.pid === S.turnPid);
+    const mine = !!turn && turn.pid === myPid;
+    const c = S.card, card = $('card');
+    const key = end ? 'end' : (c ? c.id : 'none');
+
+    if (end) {
+      card.innerHTML = `<div class="top" style="--c:var(--acc)"><span>Fin del mazo</span><span>${S.total} de ${S.total}</span></div>
+        <div class="body"><p class="q">Se acabaron las cartas. ¿Qué respuesta de hoy se van a llevar?</p></div>
+        <div class="foot"><span>${host ? 'Toca "Otra ronda" para barajar de nuevo' : 'El anfitrión puede empezar otra ronda'}</span></div>`;
+    } else if (c) {
+      const fav = favs.some(f => f.id === c.id);
+      const who = turn ? (mine ? 'Te toca responder' : 'Responde ' + esc(turn.name)) : 'Carta ' + c.num;
+      card.innerHTML = `<div class="top" style="--c:${esc(c.color)}"><span>${esc(c.catName)}</span><span>${S.pos + 1} de ${S.total}</span></div>
+        <div class="body"><p class="q">${esc(c.q)}</p></div>
+        <div class="foot"><span>${who}</span><button class="star" id="star" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${fav ? '★' : '☆'}</button></div>`;
+    }
+    if (key !== lastCard) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); lastCard = key; }
+
+    $('gturn').innerHTML = end ? 'Ronda terminada'
+      : !turn ? 'Esperando jugadores…'
+      : mine ? '<b>¡Es tu turno!</b> Lee la pregunta en voz alta y responde.'
+      : `Turno de <b>${esc(turn.name)}</b>${turn.connected ? '' : ' (se desconectó)'}`;
+
+    $('bnext').hidden = end || !(mine || host);
+    $('bnext').textContent = mine ? 'Listo, siguiente' : 'Siguiente carta';
+    $('bpass').hidden = end || !mine;
+    $('bskip').hidden = end || !turn || mine || turn.connected;
+    $('blobby').hidden = !host;
+    $('blobby').textContent = end ? 'Otra ronda' : 'Volver a la sala';
+
+    const done = end ? S.total : S.pos + 1;
+    $('gfill').style.width = (S.total ? done / S.total * 100 : 0) + '%';
+    $('gcount').textContent = `${done} de ${S.total} cartas`;
+    $('gcode').textContent = S.code;
+    $('gplayers').innerHTML = S.players.filter(p => !p.mesa).map(p =>
+      `<span class="pl${p.pid === S.turnPid ? ' on' : ''}${p.connected ? '' : ' off'}">${esc(p.name)}${p.pid === myPid ? ' (tú)' : ''}</span>`
+    ).join('');
+    renderFavs();
+  }
+
+  function renderFavs() {
+    $('favbox').querySelector('summary').textContent = `Tus favoritas (${favs.length})`;
+    $('favs').innerHTML = favs.length
+      ? favs.map(f => `<li style="--c:${esc(f.color)}">${esc(f.q)}</li>`).join('')
+      : '<li class="empty">Toca la estrella de una carta para guardarla aquí. Se guardan solo en este dispositivo.</li>';
+  }
+
+  function toggleFav() {
+    const c = S && S.card;
+    if (!c) return;
+    favs = favs.some(f => f.id === c.id) ? favs.filter(f => f.id !== c.id) : [...favs, { id: c.id, q: c.q, color: c.color }];
+    store.set('sm.favs', favs);
+    render();
+  }
+
+  // ---------- Eventos ----------
+  $('bcreate').onclick = () => create(false);
+  $('bmesa').onclick = () => create(true);
+  $('hname').onkeydown = e => { if (e.key === 'Enter') create(false); };
+  $('fjoin').onsubmit = e => {
+    e.preventDefault();
+    const c = $('hcode').value.trim().toUpperCase(), n = $('hname').value.trim();
+    if (c.length !== 4) return toast('El código tiene 4 caracteres.');
+    if (!n) { toast('Escribe tu nombre.'); return $('hname').focus(); }
+    join(c, n);
+  };
+  $('bback').onclick = () => { const c = store.get('sm.room', ''); if (c) join(c, store.get('sm.name', '')); };
+  $('bjoin').onclick = () => {
+    const n = $('iname').value.trim();
+    if (!n) { toast('Escribe tu nombre.'); return $('iname').focus(); }
+    join($('icode').textContent, n);
+  };
+  $('iname').onkeydown = e => { if (e.key === 'Enter') $('bjoin').click(); };
+  $('bstart').onclick = () => socket.emit('start');
+  $('bnext').onclick = () => socket.emit('next', {});
+  $('bpass').onclick = () => socket.emit('next', { pass: true });
+  $('bskip').onclick = () => socket.emit('skipTurn');
+  $('blobby').onclick = () => socket.emit('lobby');
+  $('bleave').onclick = () => { socket.emit('leaveRoom'); exitRoom(); };
+  $('bcopy').onclick = async () => {
+    const u = joinUrl();
+    try { await navigator.clipboard.writeText(u); toast('Enlace copiado.'); } catch (e) { toast(u); }
+  };
+  $('binvite').onclick = () => {
+    $('dqrimg').src = qrSrc(); $('dcode').textContent = S.code;
+    if ($('dqr').showModal) $('dqr').showModal(); else $('dqr').setAttribute('open', '');
+  };
+  $('bclose').onclick = () => $('dqr').close();
+  $('lcats').onclick = e => {
+    const b = e.target.closest('button[data-k]');
+    if (!b || b.disabled) return;
+    const k = b.dataset.k;
+    const next = S.cats.includes(k) ? S.cats.filter(x => x !== k) : [...S.cats, k];
+    if (!next.length) return toast('Deja al menos una categoría.');
+    socket.emit('cats', next);
+  };
+  $('lplayers').onclick = e => { const b = e.target.closest('button[data-pid]'); if (b) socket.emit('kick', b.dataset.pid); };
+  $('card').onclick = e => { if (e.target.closest('#star')) toggleFav(); };
+  document.addEventListener('keydown', e => {
+    if (!S || S.phase !== 'playing' || e.target.closest('input,textarea,button,summary,dialog')) return;
+    if ((e.key === 'ArrowRight' || e.key === ' ') && !$('bnext').hidden) { e.preventDefault(); $('bnext').click(); }
+  });
+
+  socket.on('state', st => { S = st; render(); });
+  socket.on('kicked', () => exitRoom('El anfitrión te sacó de la sala.'));
+  socket.on('connect', () => {
+    if (code) socket.emit('join', { code, token, name: store.get('sm.name', '') }, r => (r.ok ? enter(r) : failed(r.error)));
+  });
+  socket.on('disconnect', () => { if (code) toast('Se perdió la conexión, reconectando…'); });
+
+  // ---------- Arranque ----------
+  const pc = pathCode();
+  if (pc) {
+    initInvite(pc);
+    if (store.get('sm.room', '') === pc) code = pc; // volver a entrar sola al reconectar
+  } else {
+    initHome();
+  }
+})();

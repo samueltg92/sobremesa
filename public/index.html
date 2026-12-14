@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a1526">
+<title>Sobremesa</title>
+<meta name="description" content="Juego de cartas de conversación multijugador: crea una sala, compártela con un QR y saquen preguntas por turnos para conocerse mejor.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<section id="v-home" class="view">
+  <div class="band"><div class="wrap two">
+    <div class="side">
+      <h1>Sobremesa</h1>
+      <p class="lead">Un mazo de 120 preguntas en 6 categorías, para conversar sin apuro. Crea una sala, que los demás escaneen el QR con su celular y saquen cartas por turnos.</p>
+      <div class="panel">
+        <label for="hname">Tu nombre</label>
+        <input id="hname" maxlength="24" autocomplete="nickname" placeholder="Cómo te llaman">
+        <button class="b main" id="bcreate">Crear sala</button>
+        <p class="or">o entra a una sala con su código</p>
+        <form id="fjoin" class="inline">
+          <input id="hcode" maxlength="4" placeholder="Código" autocapitalize="characters" autocomplete="off" aria-label="Código de sala">
+          <button class="b" type="submit">Unirme</button>
+        </form>
+        <button class="b" id="bback" hidden></button>
+        <button class="link" id="bmesa">Usar esta pantalla como mesa (TV o compu que muestra las cartas y no juega)</button>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="deck"><article class="card">
+        <div class="top" style="--c:#f08a9b"><span>Vínculos</span><span>Ejemplo</span></div>
+        <div class="body"><p class="q">¿Qué persona apareció en el momento justo de tu vida?</p></div>
+        <div class="foot"><span>Carta 55 de 120</span></div>
+      </article></div>
+    </div>
+  </div></div>
+  <div class="band how"><div class="wrap grid4">
+    <h2>Cómo se juega</h2>
+    <div><b>Armen la mesa</b><p>Una persona crea la sala. Las demás escanean el QR o escriben el código de 4 letras. No hace falta instalar nada ni crear cuentas.</p></div>
+    <div><b>Una carta por turno</b><p>Quien tiene el turno lee la pregunta en voz alta y responde. Todos ven la misma carta en su celular.</p></div>
+    <div><b>Escuchen de verdad</b><p>Sin interrumpir ni juzgar. Las repreguntas valen. Si una carta no sale, se dice "paso" y se saca otra.</p></div>
+    <div><b>Nadie lleva la cuenta</b><p>No hay puntos. Gana quien se va de la mesa sabiendo algo nuevo de alguien, o de sí.</p></div>
+  </div></div>
+</section>
+
+<section id="v-invite" class="view" hidden>
+  <div class="band"><div class="wrap narrow">
+    <h1>Te invitaron a una sobremesa</h1>
+    <p class="lead">Sala <b id="icode"></b></p>
+    <div class="panel">
+      <label for="iname">Tu nombre</label>
+      <input id="iname" maxlength="24" autocomplete="nickname" placeholder="Cómo te llaman">
+      <button class="b main" id="bjoin">Entrar a la sala</button>
+      <a class="link" href="/">Crear otra sala</a>
+    </div>
+  </div></div>
+</section>
+
+<section id="v-lobby" class="view" hidden>
+  <div class="band"><div class="wrap two">
+    <div class="qrbox">
+      <img id="qr" alt="Código QR para unirse a la sala" width="280" height="280">
+      <p class="code">Sala <b id="lcode"></b></p>
+      <p class="muted">Escaneen el QR con la cámara del celular o entren a <span id="llink"></span></p>
+      <button class="b small" id="bcopy">Copiar enlace</button>
+    </div>
+    <div class="side">
+      <h2>Quiénes están</h2>
+      <ul class="people" id="lplayers"></ul>
+      <div>
+        <p class="label">Categorías en juego</p>
+        <div class="chips" id="lcats"></div>
+      </div>
+      <button class="b main" id="bstart">Empezar</button>
+      <p class="muted" id="lwait"></p>
+      <button class="link" id="bleave">Salir de la sala</button>
+    </div>
+  </div></div>
+</section>
+
+<section id="v-game" class="view" hidden>
+  <div class="band"><div class="wrap two">
+    <div class="stage"><div class="deck"><article class="card" id="card" aria-live="polite"></article></div></div>
+    <div class="side">
+      <p class="turn" id="gturn"></p>
+      <div class="row">
+        <button class="b main" id="bnext">Siguiente</button>
+        <button class="b" id="bpass">Paso, otra carta</button>
+        <button class="b" id="bskip">Saltar turno</button>
+      </div>
+      <div>
+        <div class="bar"><i id="gfill"></i></div>
+        <div class="meta"><span id="gcount"></span><span>Sala <b id="gcode"></b></span></div>
+      </div>
+      <div><p class="label">En la mesa</p><div class="chips" id="gplayers"></div></div>
+      <div class="row">
+        <button class="b small" id="binvite">Invitar con QR</button>
+        <button class="b small" id="blobby">Volver a la sala</button>
+      </div>
+      <details id="favbox"><summary>Tus favoritas</summary><ul id="favs" class="favs"></ul></details>
+    </div>
+  </div></div>
+</section>
+
+<dialog id="dqr">
+  <img id="dqrimg" alt="Código QR para unirse a la sala" width="260" height="260">
+  <p class="code">Sala <b id="dcode"></b></p>
+  <button class="b" id="bclose">Cerrar</button>
+</dialog>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
