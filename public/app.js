@@ -429,5 +429,5 @@
     if (!store.get('sm.onb', 0)) openOnb();
   }
   splash.addEventListener('click', hideSplash);
-  setTimeout(hideSplash, reduce() ? 500 : 2100);
+  setTimeout(hideSplash, reduce() ? 500 : 2700);
 })();

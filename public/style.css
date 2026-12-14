@@ -294,3 +294,28 @@ body.mesa .q{font-size:clamp(20px,7.6cqi,40px)}
 @media(max-width:480px){.onb-head{padding-right:64px}}
 .music{background:#2a0e1880}
 @media(max-width:760px){#v-lobby>.band{padding-top:max(62px,calc(env(safe-area-inset-top,0px) + 54px))}}
+
+/* Logo */
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:1.15em;height:1.15em;flex:none;margin:-.1em 0 0 -.12em}
+@media (max-width:760px){#v-home .brand{justify-content:center;gap:8px}}
+.sp-logo{width:min(230px,56vw);height:auto;margin-bottom:6px;overflow:visible}
+.sp-logo g{transform-box:view-box}
+.a-front{transform-origin:256px 300px;animation:lgRise .6s cubic-bezier(.2,.9,.3,1.15) both}
+.a-b1{transform-origin:256px 330px;animation:lgFan1 .6s cubic-bezier(.2,.9,.3,1.3) .4s both}
+.a-b2{transform-origin:256px 330px;animation:lgFan2 .6s cubic-bezier(.2,.9,.3,1.3) .5s both}
+.a-bubble{transform-origin:236px 300px;animation:lgPop .45s cubic-bezier(.2,.9,.3,1.5) .8s both}
+.a-bubble .lg-dot{animation:lgType 1.1s ease-in-out 1.25s infinite}
+.a-bubble .lg-dot:nth-of-type(2){animation-delay:1.4s}
+.a-bubble .lg-dot:nth-of-type(3){animation-delay:1.55s}
+@keyframes lgRise{from{opacity:0;transform:translateY(160px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes lgFan1{from{opacity:0;transform:rotate(15deg)}to{opacity:1;transform:none}}
+@keyframes lgFan2{from{opacity:0;transform:rotate(-13deg)}to{opacity:1;transform:none}}
+@keyframes lgPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+@keyframes lgType{0%,60%,100%{transform:none}30%{transform:translateY(-14px)}}
+.lg-dot{transform-box:fill-box;transform-origin:center}
+.sp-title{animation-delay:.95s}.sp-sub{animation-delay:1.15s}
+@media(prefers-reduced-motion:reduce){.sp-logo *{animation:none!important}}
+.sp-logo{width:min(200px,52vw);margin-bottom:26px}
+.brand img{width:1.05em;height:1.05em;margin:0}
+.a-front{transform-origin:164px 204px}.a-b1,.a-b2{transform-origin:164px 234px}.a-bubble{transform-origin:144px 204px}
