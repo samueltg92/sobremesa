@@ -31,6 +31,7 @@
         </form>
         <button class="b" id="bback" hidden></button>
         <button class="link" id="bmesa">Usar esta pantalla como mesa (TV o compu que muestra las cartas y no juega)</button>
+        <button class="link" data-onb>¿Cómo se juega? Ver la guía</button>
       </div>
     </div>
     <div class="stage" aria-hidden="true">
@@ -58,6 +59,7 @@
       <label for="iname">Tu nombre</label>
       <input id="iname" maxlength="24" autocomplete="nickname" placeholder="Cómo te llaman">
       <button class="b main" id="bjoin">Entrar a la sala</button>
+      <button class="link" data-onb>¿Cómo se juega? Ver la guía</button>
       <a class="link" href="/">Crear otra sala</a>
     </div>
   </div></div>
@@ -80,7 +82,7 @@
       </div>
       <button class="b main" id="bstart">Empezar</button>
       <p class="muted" id="lwait"></p>
-      <button class="link" id="bleave">Salir de la sala</button>
+      <div class="row"><button class="link" data-onb>¿Cómo se juega?</button><button class="link" id="bleave">Salir de la sala</button></div>
     </div>
   </div></div>
 </section>
@@ -103,11 +105,106 @@
       <div class="row">
         <button class="b small" id="binvite">Invitar con QR</button>
         <button class="b small" id="blobby">Volver a la sala</button>
+        <button class="link" data-onb>¿Cómo se juega?</button>
       </div>
       <details id="favbox"><summary>Tus favoritas</summary><ul id="favs" class="favs"></ul></details>
     </div>
   </div></div>
 </section>
+
+<div id="onb" class="onb" role="dialog" aria-modal="true" aria-labelledby="onb-t" hidden>
+  <div class="onb-box">
+    <div class="onb-head"><span id="onb-step"></span><button class="link" id="onb-skip">Saltar guía</button></div>
+    <div class="onb-track" id="onb-track">
+      <section class="slide">
+        <div class="art" aria-hidden="true">
+          <div class="fan">
+            <div class="mini" style="--c:#e08a5e;--r:-12deg;--x:-60px"><div class="top">Raíces</div><p>¿Qué olor te devuelve a tu infancia?</p></div>
+            <div class="mini" style="--c:#8cc0e6;--r:10deg;--x:60px"><div class="top">Sueños</div><p>¿Qué sueño postergaste?</p></div>
+            <div class="mini" style="--c:#f2b134;--r:-2deg;--x:0px"><div class="top">Aprender</div><p>¿Cuál es el error que más te enseñó?</p></div>
+          </div>
+        </div>
+        <h2 id="onb-t">Bienvenido a Sobremesa</h2>
+        <p>Un juego de cartas para conversar sin apuro. Cada carta es una pregunta: quien tiene el turno la lee en voz alta, la responde y el resto escucha.</p>
+        <p class="note">No hay puntos ni ganadores. Gana quien se va de la mesa sabiendo algo nuevo de alguien, o de sí.</p>
+      </section>
+      <section class="slide">
+        <h2>120 preguntas en 6 categorías</h2>
+        <ul class="cats-list">
+          <li><b style="--c:#e08a5e">Raíces</b>Infancia, familia y de dónde venimos.</li>
+          <li><b style="--c:#f2b134">Aprender</b>Errores, maestros y lo que nos cambió la cabeza.</li>
+          <li><b style="--c:#f08a9b">Vínculos</b>Amistades, amores y la gente que nos marca.</li>
+          <li><b style="--c:#8cc0e6">Sueños</b>Lo que queremos ser, hacer y dejar.</li>
+          <li><b style="--c:#bba6e6">Ahora</b>Cómo estamos hoy, de verdad.</li>
+          <li><b style="--c:#8fd3c1">Curiosidad</b>Ciencia, arte, la mente y el mundo.</li>
+        </ul>
+        <p class="note">Quien crea la sala elige qué categorías entran en el mazo. Si es la primera vez, dejen todas.</p>
+      </section>
+      <section class="slide">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 260 150" width="260" height="150">
+            <rect x="20" y="10" width="84" height="130" rx="14" fill="#fbf6ef"/>
+            <rect x="30" y="26" width="64" height="64" rx="4" fill="#fff"/>
+            <g fill="#2a0e18"><rect x="34" y="30" width="16" height="16"/><rect x="74" y="30" width="16" height="16"/><rect x="34" y="70" width="16" height="16"/><rect x="56" y="32" width="6" height="6"/><rect x="62" y="44" width="6" height="6"/><rect x="56" y="56" width="10" height="6"/><rect x="74" y="56" width="6" height="10"/><rect x="58" y="72" width="6" height="12"/><rect x="70" y="76" width="18" height="6"/><rect x="40" y="56" width="10" height="6"/></g>
+            <text x="62" y="114" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="16" fill="#2a0e18" letter-spacing="2">KQ7M</text>
+            <path d="M118 75h48" stroke="#f2b134" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/>
+            <path d="M160 65l12 10-12 10" fill="none" stroke="#f2b134" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="186" y="28" width="56" height="96" rx="11" fill="#3a0f1d" stroke="#fbefe6" stroke-width="3"/>
+            <rect x="196" y="46" width="36" height="8" rx="4" fill="#fbefe6" opacity=".5"/>
+            <rect x="196" y="62" width="36" height="14" rx="7" fill="#f2b134"/>
+            <circle cx="214" cy="104" r="5" fill="#fbefe6" opacity=".5"/>
+          </svg>
+        </div>
+        <h2>Cómo se arma la mesa</h2>
+        <ol class="steps">
+          <li><b>Una persona crea la sala</b> desde su celular o computadora y queda como anfitrión.</li>
+          <li><b>Los demás escanean el QR</b> con la cámara del celular, o escriben el código de 4 letras en la portada.</li>
+          <li><b>Cada uno escribe su nombre</b> y listo: sin apps, cuentas ni contraseñas.</li>
+        </ol>
+        <p class="note">¿Tienen una TV o una compu a mano? Ábranla con "Usar esta pantalla como mesa" y las cartas se verán en grande.</p>
+      </section>
+      <section class="slide">
+        <div class="art" aria-hidden="true">
+          <div class="mock">
+            <p class="mock-turn"><b>¡Es tu turno!</b></p>
+            <span class="mb main">Listo, siguiente</span>
+            <span class="mb">Paso, otra carta</span>
+          </div>
+        </div>
+        <h2>Cuando es tu turno</h2>
+        <ol class="steps">
+          <li><b>Lee la carta en voz alta</b> y responde con calma. No hay respuestas correctas.</li>
+          <li><b>Toca "Listo, siguiente"</b> y la próxima carta le llega a la siguiente persona.</li>
+          <li><b>¿Esa pregunta no te sale hoy?</b> Toca "Paso, otra carta" y saca otra.</li>
+        </ol>
+        <p class="note">Todos ven la misma carta en su celular. Con la estrella guardas las preguntas que te gustaron.</p>
+      </section>
+      <section class="slide">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 220 150" width="220" height="150">
+            <ellipse cx="110" cy="80" rx="72" ry="46" fill="#7a2a3f"/>
+            <ellipse cx="110" cy="76" rx="72" ry="46" fill="#9c3b55"/>
+            <rect x="96" y="60" width="28" height="36" rx="4" fill="#fbf6ef" transform="rotate(-8 110 78)"/>
+            <rect x="96" y="60" width="28" height="8" rx="3" fill="#f2b134" transform="rotate(-8 110 78)"/>
+            <g fill="#fbefe6"><circle cx="110" cy="18" r="11"/><circle cx="196" cy="70" r="11"/><circle cx="24" cy="70" r="11"/><circle cx="58" cy="132" r="11"/><circle cx="162" cy="132" r="11"/></g>
+          </svg>
+        </div>
+        <h2>Los acuerdos de la mesa</h2>
+        <ul class="steps">
+          <li><b>Escuchar sin interrumpir</b> ni juzgar. Repreguntar vale; los consejos no pedidos, mejor no.</li>
+          <li><b>Nadie está obligado a responder.</b> Decir "paso" siempre está bien.</li>
+          <li><b>Lo que se cuenta en la mesa</b> se queda en la mesa.</li>
+          <li><b>El celular, solo para el juego.</b> Nada de notificaciones mientras alguien habla.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="onb-foot">
+      <button class="b" id="onb-prev">Anterior</button>
+      <div class="dots" id="onb-dots"></div>
+      <button class="b main" id="onb-next">Siguiente</button>
+    </div>
+  </div>
+</div>
 
 <dialog id="dqr">
   <img id="dqrimg" alt="Código QR para unirse a la sala" width="260" height="260">

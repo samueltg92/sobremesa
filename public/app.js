@@ -212,9 +212,47 @@
   $('lplayers').onclick = e => { const b = e.target.closest('button[data-pid]'); if (b) socket.emit('kick', b.dataset.pid); };
   $('card').onclick = e => { if (e.target.closest('#star')) toggleFav(); };
   document.addEventListener('keydown', e => {
-    if (!S || S.phase !== 'playing' || e.target.closest('input,textarea,button,summary,dialog')) return;
+    if (!S || S.phase !== 'playing' || !onb.hidden || e.target.closest('input,textarea,button,summary,dialog')) return;
     if ((e.key === 'ArrowRight' || e.key === ' ') && !$('bnext').hidden) { e.preventDefault(); $('bnext').click(); }
   });
+
+
+  // ---------- Guía de inicio ----------
+  const onb = $('onb'), track = $('onb-track'), slides = Array.from(track.children);
+  let onbIdx = 0;
+  $('onb-dots').innerHTML = slides.map(() => '<i></i>').join('');
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function onbUpdate() {
+    onbIdx = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / (track.clientWidth || 1))));
+    $('onb-step').textContent = `${onbIdx + 1} de ${slides.length}`;
+    Array.from($('onb-dots').children).forEach((d, k) => d.classList.toggle('on', k === onbIdx));
+    $('onb-prev').style.visibility = onbIdx ? 'visible' : 'hidden';
+    $('onb-next').textContent = onbIdx === slides.length - 1 ? '¡A jugar!' : 'Siguiente';
+  }
+  const onbGo = i => track.scrollTo({ left: i * track.clientWidth, behavior: reduce() ? 'auto' : 'smooth' });
+  function openOnb() {
+    onb.hidden = false;
+    document.body.style.overflow = 'hidden';
+    track.scrollLeft = 0;
+    onbUpdate();
+    $('onb-next').focus();
+  }
+  function closeOnb() {
+    onb.hidden = true;
+    document.body.style.overflow = '';
+    store.set('sm.onb', 1);
+  }
+  track.addEventListener('scroll', onbUpdate, { passive: true });
+  $('onb-next').onclick = () => (onbIdx === slides.length - 1 ? closeOnb() : onbGo(onbIdx + 1));
+  $('onb-prev').onclick = () => onbGo(onbIdx - 1);
+  $('onb-skip').onclick = closeOnb;
+  onb.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeOnb();
+    else if (e.key === 'ArrowRight' && onbIdx < slides.length - 1) onbGo(onbIdx + 1);
+    else if (e.key === 'ArrowLeft' && onbIdx > 0) onbGo(onbIdx - 1);
+  });
+  document.addEventListener('click', e => { if (e.target.closest('[data-onb]')) openOnb(); });
+  window.addEventListener('resize', () => { if (!onb.hidden) track.scrollLeft = onbIdx * track.clientWidth; });
 
   socket.on('state', st => { S = st; render(); });
   socket.on('kicked', () => exitRoom('El anfitrión te sacó de la sala.'));
@@ -231,4 +269,5 @@
   } else {
     initHome();
   }
+  if (!store.get('sm.onb', 0)) openOnb();
 })();

@@ -7,6 +7,7 @@ Juego de cartas de conversación multijugador. Una persona crea una sala, las de
 - Turnos automáticos, "paso" (sacar otra carta), saltar el turno de alguien que se desconectó, reconexión con el mismo lugar.
 - Modo "pantalla de mesa" para una TV o computadora que muestra las cartas en grande y no juega.
 - Favoritas guardadas en cada dispositivo.
+- Guía de inicio de 5 pantallas: aparece sola la primera vez y se puede volver a abrir con "¿Cómo se juega?".
 
 ## Correr localmente
 
