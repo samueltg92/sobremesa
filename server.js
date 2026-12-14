@@ -1,5 +1,6 @@
 'use strict';
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
 const express = require('express');
@@ -32,7 +33,13 @@ app.set('trust proxy', true);
 app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, 'public'), { index: false, maxAge: 0 }));
 const indexFile = path.join(__dirname, 'public', 'index.html');
-app.get(['/', '/s/:code'], (req, res) => res.sendFile(indexFile));
+const assetVersion = crypto.createHash('sha1')
+  .update(Buffer.concat(['style.css', 'app.js'].map(f => fs.readFileSync(path.join(__dirname, 'public', f)))))
+  .digest('hex').slice(0, 10);
+const indexHtml = fs.readFileSync(indexFile, 'utf8')
+  .replace('href="/style.css"', `href="/style.css?v=${assetVersion}"`)
+  .replace('src="/app.js"', `src="/app.js?v=${assetVersion}"`);
+app.get(['/', '/s/:code'], (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(indexHtml));
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 app.get('/qr/:code.svg', async (req, res) => {
   const code = String(req.params.code).toUpperCase();

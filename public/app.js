@@ -252,6 +252,7 @@
     onbIdx = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / (track.clientWidth || 1))));
     $('onb-step').textContent = `${onbIdx + 1} de ${slides.length}`;
     Array.from($('onb-dots').children).forEach((d, k) => d.classList.toggle('on', k === onbIdx));
+    slides.forEach((s, k) => s.classList.toggle('on', k === onbIdx));
     $('onb-prev').style.visibility = onbIdx ? 'visible' : 'hidden';
     $('onb-next').textContent = onbIdx === slides.length - 1 ? '¡A jugar!' : 'Siguiente';
   }
@@ -260,6 +261,7 @@
     onb.hidden = false;
     document.body.style.overflow = 'hidden';
     track.scrollLeft = 0;
+    slides.forEach(s => s.classList.remove('on'));
     onbUpdate();
     $('onb-next').focus();
   }
