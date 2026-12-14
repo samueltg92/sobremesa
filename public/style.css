@@ -282,3 +282,15 @@ body.mesa .q{font-size:clamp(20px,7.6cqi,40px)}
   .note{font-size:13px}
   .onb-foot{padding:8px 16px 12px}
 }
+
+/* Música */
+.music{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:30;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1f;color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.music .slash{position:absolute;width:26px;height:2.5px;background:currentColor;border-radius:2px;transform:rotate(-45deg)}
+.music[aria-pressed=true] .slash{display:none}
+.music[aria-pressed=true]{background:var(--acc);color:var(--dark)}
+.music[aria-pressed=true] svg{animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.music[aria-pressed=true] svg{animation:none}}
+@media(max-width:480px){.onb-head{padding-right:64px}}
+.music{background:#2a0e1880}
+@media(max-width:760px){#v-lobby>.band{padding-top:max(62px,calc(env(safe-area-inset-top,0px) + 54px))}}

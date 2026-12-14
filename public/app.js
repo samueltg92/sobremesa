@@ -342,6 +342,67 @@
     }
   }
 
+
+  // ---------- Música de fondo ----------
+  // Florist, de TAD (OpenGameArt, CC0). Arranca con el primer toque, a volumen bajo.
+  const bgm = $('bgm'), bmusic = $('bmusic');
+  const MUSIC_VOL = 0.28;
+  let musicOn = store.get('sm.music', 1) !== 0, actx = null, gain = null, wantPlay = false;
+  function setMusicUI(playing) {
+    bmusic.setAttribute('aria-pressed', String(playing));
+    bmusic.setAttribute('aria-label', playing ? 'Silenciar música' : 'Activar música');
+  }
+  function ensureGraph() {
+    if (actx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { bgm.volume = MUSIC_VOL; return; }
+    try {
+      actx = new AC();
+      gain = actx.createGain();
+      gain.gain.value = 0;
+      actx.createMediaElementSource(bgm).connect(gain).connect(actx.destination);
+    } catch (e) { actx = null; bgm.volume = MUSIC_VOL; }
+  }
+  function fadeTo(v, secs) {
+    if (!gain) return;
+    const t = actx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(v, t + secs);
+  }
+  function playMusic() {
+    ensureGraph();
+    wantPlay = true;
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    const p = bgm.play();
+    if (p && p.catch) p.catch(() => { wantPlay = false; setMusicUI(false); });
+    fadeTo(MUSIC_VOL, 2.5);
+    setMusicUI(true);
+  }
+  function stopMusic() {
+    wantPlay = false;
+    setMusicUI(false);
+    if (gain) { fadeTo(0, 0.5); setTimeout(() => { if (!wantPlay) bgm.pause(); }, 550); } else bgm.pause();
+  }
+  bmusic.addEventListener('click', e => {
+    e.stopPropagation();
+    if (wantPlay) { stopMusic(); musicOn = false; store.set('sm.music', 0); }
+    else { musicOn = true; store.set('sm.music', 1); playMusic(); }
+  });
+  const firstGesture = e => {
+    if (e.target && e.target.closest && e.target.closest('#bmusic')) return;
+    document.removeEventListener('pointerdown', firstGesture, true);
+    document.removeEventListener('keydown', firstGesture, true);
+    if (musicOn && !wantPlay) playMusic();
+  };
+  document.addEventListener('pointerdown', firstGesture, true);
+  document.addEventListener('keydown', firstGesture, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (wantPlay) bgm.pause(); }
+    else if (wantPlay) { if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); bgm.play().catch(() => {}); }
+  });
+  setMusicUI(false);
+
   socket.on('state', st => { S = st; if (code && st.code === code) announce(); render(); });
   socket.on('kicked', () => exitRoom('El anfitrión te sacó de la sala.'));
   socket.on('connect', () => {

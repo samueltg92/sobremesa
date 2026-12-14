@@ -37,6 +37,10 @@ Variables opcionales:
 
 Las salas viven en memoria: deja **una sola réplica**, y ten en cuenta que un redeploy cierra las salas abiertas.
 
+## Música
+
+"Florist", de TAD, de la [Lofi Compilation](https://opengameart.org/content/lofi-compilation) en OpenGameArt, con licencia CC0 (dominio público). Se recodificó a 128 kbps con fundidos cortos para el bucle (`public/music/florist.mp3`).
+
 ## Licencia
 
 MIT. Las preguntas también se pueden reutilizar libremente.
