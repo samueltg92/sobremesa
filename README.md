@@ -32,3 +32,7 @@ Variables opcionales:
 | `ROOM_TTL_HOURS` | Horas que vive una sala (por defecto 6). Las salas vacías se borran a los 30 minutos. |
 
 Las salas viven en memoria: deja **una sola réplica**, y ten en cuenta que un redeploy cierra las salas abiertas.
+
+## Licencia
+
+MIT. Las preguntas también se pueden reutilizar libremente.
